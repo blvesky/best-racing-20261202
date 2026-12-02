@@ -1,0 +1,6 @@
+best-racing-game 开赛后开工（零上下文短会话）：make.fun 赛 best-racing-game-20261202-2000 已于 12-02 15:00 EST 开赛（奖金池 $100、第一 $20、末位 $1，盲评 4 轮，首轮 21:00 EST）。
+
+1. 按 ~/workspace/bounty/best-racing-game-20261202-2000/dispatch-MUSE.md 新开零上下文独立子会话启动 Muse 路生产（开赛前启动的整条作废，所以必须现在才开；生产子会话只交回 agent_id 与 usage 行，bundle/submit 由主会话亲自做）。
+2. Gemini 路 dispatch-gemini.md 已备好（~/workspace/bounty/best-racing-game-20261202-2000/），等他 Chrome 空出再由主会话发——本轮只把 Gemini 派单文件状态写进回报，不要自己发浏览器。
+3. 注意 dispatch 里已标明的坑：starter 的 dossier 与 2 号 house game 逐字节相同，原样交 starter 必输。
+4. 回报：Muse 路生产会话 agent_id、Gemini 派单待发状态。
