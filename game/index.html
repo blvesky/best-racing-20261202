@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember Ridge — Mountain-Pass Grand Prix</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #232833; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #hud { position: fixed; inset: 0; pointer-events: none; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #E8E3D5; }
+  .panel { background: rgba(35, 40, 51, 0.78); border: 1px solid rgba(232, 227, 213, 0.25); border-radius: 8px; padding: 10px 14px; }
+  #hud-top-left { position: absolute; top: 14px; left: 14px; }
+  #hud-lap { font-size: 30px; font-weight: 800; letter-spacing: 1px; }
+  #hud-time { font-size: 16px; color: #B28F6A; margin-top: 2px; }
+  #hud-top-center { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); text-align: center; }
+  #hud-speed { font-size: 64px; font-weight: 800; line-height: 1; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
+  #hud-speed-unit { font-size: 15px; color: #B28F6A; letter-spacing: 2px; }
+  #hud-top-right { position: absolute; top: 14px; right: 14px; text-align: right; }
+  #hud-pos { font-size: 30px; font-weight: 800; }
+  #hud-best, #hud-last { font-size: 15px; color: #B28F6A; margin-top: 2px; }
+  #hud-laps { position: absolute; left: 14px; bottom: 14px; font-size: 15px; line-height: 1.5; white-space: pre; }
+  #hud-flags { position: absolute; right: 14px; bottom: 168px; text-align: right; font-size: 17px; font-weight: 700; }
+  #hud-slip { color: #4F8A87; }
+  #hud-boost { color: #FF5A2A; }
+  #minimap { position: absolute; right: 14px; bottom: 14px; border: 1px solid rgba(232,227,213,0.35); border-radius: 6px; background: rgba(35,40,51,0.72); }
+  #hud-lights { position: absolute; top: 108px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; }
+  #hud-lights .dot { width: 30px; height: 30px; border-radius: 50%; background: #5B6B8C; border: 2px solid rgba(232,227,213,0.5); }
+  #hud-msg { position: absolute; top: 158px; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 800; letter-spacing: 1px; color: #FF5A2A; text-shadow: 0 2px 10px rgba(0,0,0,0.7); white-space: nowrap; }
+  .big-panel { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; background: rgba(35,40,51,0.96); border: 1px solid rgba(232,227,213,0.3); border-radius: 12px; padding: 28px 44px; max-width: 640px; }
+  .big-panel h1 { margin: 0 0 6px; font-size: 52px; letter-spacing: 3px; }
+  .big-panel h1 .ember { color: #FF5A2A; }
+  .big-panel .sub { font-size: 18px; color: #B28F6A; margin-bottom: 14px; }
+  .big-panel p { font-size: 16px; line-height: 1.55; margin: 6px 0; }
+  .big-panel .cta { font-size: 20px; font-weight: 700; color: #FF5A2A; margin-top: 16px; }
+  #results-panel h1 { font-size: 40px; }
+  #res-pos { font-size: 44px; font-weight: 800; color: #FF5A2A; }
+  #res-time, #res-best { font-size: 22px; margin: 4px 0; }
+  #res-laps { font-size: 16px; color: #B28F6A; margin-top: 10px; }
+  #flash { position: fixed; inset: 0; background: #E8E3D5; opacity: 0; pointer-events: none; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #shotdata { display: none; }
+</style>
+<script src="./vendor/three.min.js"></script>
+</head>
+<body>
+<canvas id="game" aria-label="Ember Ridge: a mountain-pass racing game. Steer with arrow keys, drift with Space."></canvas>
+<div id="hud">
+  <div id="hud-top-left" class="panel"><div id="hud-lap">LAP 1/3</div><div id="hud-time">TIME 0.0</div></div>
+  <div id="hud-top-center"><div id="hud-speed">0</div><div id="hud-speed-unit">KM/H</div></div>
+  <div id="hud-top-right" class="panel"><div id="hud-pos">P8/8</div><div id="hud-best">BEST --.--</div><div id="hud-last">LAST --.--</div></div>
+  <div id="hud-laps" class="panel"></div>
+  <div id="hud-flags"><div id="hud-slip"></div><div id="hud-boost"></div></div>
+  <canvas id="minimap" width="200" height="140"></canvas>
+  <div id="hud-lights"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+  <div id="hud-msg"></div>
+  <div id="title-panel" class="big-panel">
+    <h1>EMBER <span class="ember">RIDGE</span></h1>
+    <div class="sub">MOUNTAIN-PASS GRAND PRIX &middot; 3 LAPS &middot; 8 CARS</div>
+    <p>Brake early for the hairpins. Drift the corners. Ride the slipstream, hit the ember strips.</p>
+    <p>&larr; &rarr; steer &nbsp;&middot;&nbsp; &uarr; throttle &nbsp;&middot;&nbsp; &darr; brake &nbsp;&middot;&nbsp; SPACE drift &nbsp;&middot;&nbsp; P pause &nbsp;&middot;&nbsp; R restart</p>
+    <p>Click left or right side of the screen to steer with the mouse.</p>
+    <div class="cta">PRESS SPACE OR CLICK TO RACE</div>
+  </div>
+  <div id="results-panel" class="big-panel" style="display:none">
+    <h1>FINISH</h1>
+    <div id="res-pos">P1 / 8</div>
+    <div id="res-time">TOTAL 0.00s</div>
+    <div id="res-best">BEST LAP --.--s</div>
+    <div id="res-laps"></div>
+    <div class="cta">PRESS R OR SPACE TO RACE AGAIN</div>
+  </div>
+  <div id="pause-panel" class="big-panel" style="display:none">
+    <h1>PAUSED</h1>
+    <p>The ridge will wait.</p>
+    <div class="cta">PRESS P TO RESUME</div>
+  </div>
+</div>
+<div id="flash"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="shotdata"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
